@@ -56,15 +56,15 @@ We clone the Teachable Machine Image library's **6 core operations** (load backb
 
 The original `@teachablemachine/image` library (`teachablemachine-community/libraries/image/src/`):
 
-| File | Responsibility | Lines |
-|------|---------------|-------|
-| `custom-mobilenet.ts` | Model loading + inference (`CustomMobileNet` class) | 322 |
-| `teachable-mobilenet.ts` | Transfer learning trainer (extends `CustomMobileNet`) | 486 |
-| `utils/canvas.ts` | Image cropping/resizing | 72 |
-| `utils/tf.ts` | Tensor capture + normalization | 65 |
-| `utils/webcam.ts` | Webcam helper (uses `autobind-decorator`) | 130 |
-| `version.ts` | Auto-generated version constant | 6 |
-| `index.ts` | Public API exports | 30 |
+| File                     | Responsibility                                        | Lines |
+| ------------------------ | ----------------------------------------------------- | ----- |
+| `custom-mobilenet.ts`    | Model loading + inference (`CustomMobileNet` class)   | 322   |
+| `teachable-mobilenet.ts` | Transfer learning trainer (extends `CustomMobileNet`) | 486   |
+| `utils/canvas.ts`        | Image cropping/resizing                               | 72    |
+| `utils/tf.ts`            | Tensor capture + normalization                        | 65    |
+| `utils/webcam.ts`        | Webcam helper (uses `autobind-decorator`)             | 130   |
+| `version.ts`             | Auto-generated version constant                       | 6     |
+| `index.ts`               | Public API exports                                    | 30    |
 
 ### What's wrong with it
 
@@ -88,14 +88,14 @@ The original `@teachablemachine/image` library (`teachablemachine-community/libr
 
 ### Original TM Image: 6 Core Operations
 
-| # | Operation | Original Location | Input | Output |
-|---|-----------|-------------------|-------|--------|
-| 1 | Load backbone | `loadTruncatedMobileNet()` | ModelOptions (version, alpha, URL) | Truncated `tf.LayersModel` |
-| 2 | Preprocess image | `cropTo()` + `capture()` | HTMLImage/Video/Canvas + metadata | Tensor4D `[1, 224, 224, 3]` |
-| 3 | Infer (predict) | `CustomMobileNet.predict()` | Preprocessed tensor + model | Class probabilities |
-| 4 | Collect samples | `TeachableMobileNet.addExample()` | Image + class index + truncated model | `Float32Array` activations |
-| 5 | Train head | `TeachableMobileNet.train()` | Collected samples + TrainingParameters | Joint model (backbone + head) |
-| 6 | Manage data | `prepare()`, `convertToTfDataset()` | Raw samples array | `tf.data.Dataset` (train + validation) |
+| #   | Operation        | Original Location                   | Input                                  | Output                                 |
+| --- | ---------------- | ----------------------------------- | -------------------------------------- | -------------------------------------- |
+| 1   | Load backbone    | `loadTruncatedMobileNet()`          | ModelOptions (version, alpha, URL)     | Truncated `tf.LayersModel`             |
+| 2   | Preprocess image | `cropTo()` + `capture()`            | HTMLImage/Video/Canvas + metadata      | Tensor4D `[1, 224, 224, 3]`            |
+| 3   | Infer (predict)  | `CustomMobileNet.predict()`         | Preprocessed tensor + model            | Class probabilities                    |
+| 4   | Collect samples  | `TeachableMobileNet.addExample()`   | Image + class index + truncated model  | `Float32Array` activations             |
+| 5   | Train head       | `TeachableMobileNet.train()`        | Collected samples + TrainingParameters | Joint model (backbone + head)          |
+| 6   | Manage data      | `prepare()`, `convertToTfDataset()` | Raw samples array                      | `tf.data.Dataset` (train + validation) |
 
 ### New Architecture: Definition → Engine → Facade
 
@@ -124,15 +124,16 @@ BlockDL's `layer-definitions.ts` is the single source of truth. Each layer defin
 ```typescript
 // BlockDL pattern (for reference)
 interface LayerDefinition {
-  metadata: { category, icon, description, tags, performance };
-  parameters: ParameterDefinition[];     // drives form UI automatically
-  validateInputs: (shapes, params) => { isValid, errorMessage };
+  metadata: { category; icon; description; tags; performance };
+  parameters: ParameterDefinition[]; // drives form UI automatically
+  validateInputs: (shapes, params) => { isValid; errorMessage };
   computeShape: (shapes, params) => number[];
   generateCode: { keras: (params) => string; pytorch?: (params) => string };
 }
 ```
 
 This drives:
+
 - **UI**: Form fields auto-generated from `parameters` (no per-layer component code)
 - **Validation**: Parameter validation from `parameters[].validation`
 - **Shape computation**: `computeShape` called by the engine
@@ -142,15 +143,15 @@ This drives:
 
 Our domain is different: we **execute** instead of generating code. But the definition pattern maps perfectly:
 
-| BlockDL Concept | Our Analog | Mapping |
-|----------------|-----------|---------|
-| `layerDefinitions` record | `backboneDefinitions` record | ✅ Same pattern |
-| `parameters[]` with validation | Model options + training params | ✅ Same pattern |
-| `computeShape()` | Shape propagation through pipeline | ✅ Simpler (linear, not DAG) |
-| `generateCode()` | Not needed (we execute directly) | ❌ Replace with runtime engine |
-| `validateInputs()` | Input validation (image dims, class count) | ✅ Same pattern |
-| `categories.ts` | Pipeline stage grouping | ⚠️ Optional, nice-to-have |
-| `flow-store.ts` (zustand) | `pipeline-store.ts` (pipeline state) | ✅ Same pattern, simpler |
+| BlockDL Concept                | Our Analog                                 | Mapping                        |
+| ------------------------------ | ------------------------------------------ | ------------------------------ |
+| `layerDefinitions` record      | `backboneDefinitions` record               | ✅ Same pattern                |
+| `parameters[]` with validation | Model options + training params            | ✅ Same pattern                |
+| `computeShape()`               | Shape propagation through pipeline         | ✅ Simpler (linear, not DAG)   |
+| `generateCode()`               | Not needed (we execute directly)           | ❌ Replace with runtime engine |
+| `validateInputs()`             | Input validation (image dims, class count) | ✅ Same pattern                |
+| `categories.ts`                | Pipeline stage grouping                    | ⚠️ Optional, nice-to-have      |
+| `flow-store.ts` (zustand)      | `pipeline-store.ts` (pipeline state)       | ✅ Same pattern, simpler       |
 
 ### Shared `ParameterDefinition` interface
 
@@ -159,11 +160,16 @@ We reuse BlockDL's `ParameterDefinition` type exactly:
 ```typescript
 interface ParameterDefinition {
   key: string;
-  type: 'number' | 'text' | 'select' | 'boolean';
+  type: "number" | "text" | "select" | "boolean";
   label: string;
   description?: string;
   default?: string | number | boolean;
-  validation?: { min?: number; max?: number; required?: boolean; pattern?: string };
+  validation?: {
+    min?: number;
+    max?: number;
+    required?: boolean;
+    pattern?: string;
+  };
   options?: { value: string; label: string; description?: string }[];
   conditional?: { showWhen?: Record<string, string | string[]> };
 }
@@ -239,16 +245,16 @@ src/
 
 ### File mapping: Original → New
 
-| Original File | New Location | Notes |
-|--------------|-------------|-------|
-| `custom-mobilenet.ts` (class) | Split into `engine/backbone-loader.ts`, `engine/predictor.ts`, `io/model-loader.ts`, `io/metadata.ts` | Decomposed by responsibility |
-| `custom-mobilenet.ts` (config/constants) | `definitions/backbone-definitions.ts` | Extracted to definitions |
-| `teachable-mobilenet.ts` (class) | Split into `engine/trainer.ts`, `engine/head-builder.ts`, `data/sample-store.ts`, `data/dataset-builder.ts` | Decomposed by responsibility |
-| `utils/canvas.ts` | `preprocessing/crop.ts` | Pure functions, same logic |
-| `utils/tf.ts` | `preprocessing/capture.ts`, `preprocessing/grayscale.ts` | Split grayscale out |
-| `utils/webcam.ts` | `input/webcam.ts` | Drop `autobind-decorator`, use arrow functions |
-| `version.ts` | Removed (use `package.json` version) | No auto-generation needed |
-| `index.ts` | `facade/index.ts` + `index.ts` (feature barrel) | Facade for compat + clean feature export |
+| Original File                            | New Location                                                                                                | Notes                                          |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `custom-mobilenet.ts` (class)            | Split into `engine/backbone-loader.ts`, `engine/predictor.ts`, `io/model-loader.ts`, `io/metadata.ts`       | Decomposed by responsibility                   |
+| `custom-mobilenet.ts` (config/constants) | `definitions/backbone-definitions.ts`                                                                       | Extracted to definitions                       |
+| `teachable-mobilenet.ts` (class)         | Split into `engine/trainer.ts`, `engine/head-builder.ts`, `data/sample-store.ts`, `data/dataset-builder.ts` | Decomposed by responsibility                   |
+| `utils/canvas.ts`                        | `preprocessing/crop.ts`                                                                                     | Pure functions, same logic                     |
+| `utils/tf.ts`                            | `preprocessing/capture.ts`, `preprocessing/grayscale.ts`                                                    | Split grayscale out                            |
+| `utils/webcam.ts`                        | `input/webcam.ts`                                                                                           | Drop `autobind-decorator`, use arrow functions |
+| `version.ts`                             | Removed (use `package.json` version)                                                                        | No auto-generation needed                      |
+| `index.ts`                               | `facade/index.ts` + `index.ts` (feature barrel)                                                             | Facade for compat + clean feature export       |
 
 ---
 
@@ -264,6 +270,7 @@ The original library pins TFJS to `1.3.1`. We need TFJS 4.x+. The MobileNet mode
 ### Tasks
 
 1. **Install TFJS**
+
    ```bash
    npm install @tensorflow/tfjs@latest
    ```
@@ -277,6 +284,7 @@ The original library pins TFJS to `1.3.1`. We need TFJS 4.x+. The MobileNet mode
    - Test: `tf.layers.flatten()` and `tf.layers.globalAveragePooling2d()` work as sequential add-ons
 
 3. **Configure Vitest** (first time setup)
+
    ```bash
    npm install -D vitest @vitest/coverage-v8
    ```
@@ -285,12 +293,12 @@ The original library pins TFJS to `1.3.1`. We need TFJS 4.x+. The MobileNet mode
 
 ### Pass/Fail Criteria
 
-| Criterion | Pass | Fail Action |
-|-----------|------|-------------|
-| Both model URLs load | ✅ | Pin TFJS to known-compatible version |
-| `getLayer()` returns expected layers | ✅ | Investigate layer name changes across TFJS versions |
-| Prediction runs without error | ✅ | Debug tensor shape mismatches |
-| All tests pass in under 30s | ✅ | Accept longer test times for integration tests |
+| Criterion                            | Pass | Fail Action                                         |
+| ------------------------------------ | ---- | --------------------------------------------------- |
+| Both model URLs load                 | ✅   | Pin TFJS to known-compatible version                |
+| `getLayer()` returns expected layers | ✅   | Investigate layer name changes across TFJS versions |
+| Prediction runs without error        | ✅   | Debug tensor shape mismatches                       |
+| All tests pass in under 30s          | ✅   | Accept longer test times for integration tests      |
 
 ### Deliverables
 
@@ -316,7 +324,7 @@ The original library pins TFJS to `1.3.1`. We need TFJS 4.x+. The MobileNet mode
 // Reuse BlockDL's ParameterDefinition shape exactly
 export interface ParameterDefinition {
   key: string;
-  type: 'number' | 'text' | 'select' | 'boolean';
+  type: "number" | "text" | "select" | "boolean";
   label: string;
   description?: string;
   default?: string | number | boolean;
@@ -349,7 +357,7 @@ export interface BackboneDefinition {
   parameters: ParameterDefinition[];
   resolveCheckpointUrl: (params: Record<string, unknown>) => string;
   trainingLayerName: string;
-  postTruncation: 'flatten' | 'globalAveragePooling2d';
+  postTruncation: "flatten" | "globalAveragePooling2d";
   inputSize: number;
   defaultAlpha: number;
 }
@@ -357,7 +365,7 @@ export interface BackboneDefinition {
 export interface TrainingDefinition {
   parameters: ParameterDefinition[];
   validationFraction: number;
-  headArchitecture: 'two_layer_dense'; // extensible later
+  headArchitecture: "two_layer_dense"; // extensible later
 }
 
 export interface PreprocessingDefinition {
@@ -405,6 +413,7 @@ export type ClassifierInputSource =
 **File: `src/features/teachable-image/definitions/backbone-definitions.ts`**
 
 Two entries: `mobilenet_v1` and `mobilenet_v2`, each with:
+
 - `metadata` (name, description, icon, version number)
 - `parameters` (alpha select with valid options per version)
 - `resolveCheckpointUrl()` function
@@ -417,6 +426,7 @@ Two entries: `mobilenet_v1` and `mobilenet_v2`, each with:
 **File: `src/features/teachable-image/definitions/training-definitions.ts`**
 
 Parameter definitions for: `epochs`, `batchSize`, `learningRate`, `denseUnits`
+
 - Include `validation` (min/max) for each
 - Include sensible `default` values matching original
 
@@ -470,6 +480,7 @@ Constants: `IMAGE_SIZE = 224`, normalization config `{ divisor: 127, offset: 1 }
 **File: `src/features/teachable-image/preprocessing/crop.ts`**
 
 Port from `utils/canvas.ts`:
+
 - `cropTo(image, size, flipped?, canvas?)` — center crop + scale to square
 - `resize(image, scale, canvas?)` — scale helper
 - Remove `resizeMinTo` and `resizeMaxTo` if unused
@@ -478,6 +489,7 @@ Port from `utils/canvas.ts`:
 **File: `src/features/teachable-image/preprocessing/capture.ts`**
 
 Port from `utils/tf.ts`:
+
 - `capture(rasterElement, grayscale?)` — `fromPixels` → crop → expand → normalize
 - `cropTensor(img, grayscaleModel?, grayscaleInput?)` — tensor center crop
 
@@ -490,6 +502,7 @@ Extract grayscale logic from `cropTensor` into its own pure function.
 **File: `src/features/teachable-image/io/metadata.ts`**
 
 Port from `custom-mobilenet.ts`:
+
 - `fillMetadata(data)` — fill optional fields with defaults
 - `isMetadata(c)` — type guard
 - `processMetadata(metadata)` — fetch URL or validate object
@@ -544,17 +557,20 @@ Port from `custom-mobilenet.ts`:
 // Pseudocode — reads definition, executes TFJS ops
 export async function loadBackbone(
   definition: BackboneDefinition,
-  params: Record<string, unknown>
+  params: Record<string, unknown>,
 ): Promise<tf.Sequential> {
   const url = definition.resolveCheckpointUrl(params);
   const mobilenet = await tf.loadLayersModel(url);
   const layer = mobilenet.getLayer(definition.trainingLayerName);
-  const truncated = tf.model({ inputs: mobilenet.inputs, outputs: layer.output });
+  const truncated = tf.model({
+    inputs: mobilenet.inputs,
+    outputs: layer.output,
+  });
 
   const model = tf.sequential();
   model.add(truncated);
 
-  if (definition.postTruncation === 'flatten') {
+  if (definition.postTruncation === "flatten") {
     model.add(tf.layers.flatten());
   } else {
     model.add(tf.layers.globalAveragePooling2d({}));
@@ -575,7 +591,7 @@ export async function predict(
   model: tf.LayersModel,
   image: ClassifierInputSource,
   metadata: Metadata,
-  flipped?: boolean
+  flipped?: boolean,
 ): Promise<Prediction[]>;
 
 export async function predictTopK(
@@ -583,11 +599,12 @@ export async function predictTopK(
   image: ClassifierInputSource,
   metadata: Metadata,
   maxPredictions?: number,
-  flipped?: boolean
+  flipped?: boolean,
 ): Promise<Prediction[]>;
 ```
 
 Pure functions, no class needed. They:
+
 1. Call `cropTo()` from preprocessing
 2. Call `capture()` from preprocessing
 3. Run `model.predict()`
@@ -601,13 +618,13 @@ Pure functions, no class needed. They:
 ```typescript
 export async function loadModel(
   modelUrl: string,
-  metadataUrl?: string | Metadata
+  metadataUrl?: string | Metadata,
 ): Promise<{ model: tf.LayersModel; metadata: Metadata }>;
 
 export async function loadModelFromFiles(
   modelFile: File,
   weightsFile: File,
-  metadataFile: File
+  metadataFile: File,
 ): Promise<{ model: tf.LayersModel; metadata: Metadata }>;
 ```
 
@@ -685,7 +702,7 @@ export function buildDatasets(
   examples: Float32Array[][],
   numClasses: number,
   validationFraction: number,
-  seed?: seedrandom.prng
+  seed?: seedrandom.prng,
 ): DatasetSplit;
 ```
 
@@ -700,7 +717,7 @@ export function buildClassifierHead(
   inputSize: number,
   numClasses: number,
   denseUnits: number,
-  seed?: seedrandom.prng
+  seed?: seedrandom.prng,
 ): tf.Sequential;
 ```
 
@@ -722,7 +739,7 @@ export async function trainModel(
   params: TrainingParameters,
   numClasses: number,
   callbacks?: tf.CustomCallbackArgs,
-  seed?: seedrandom.prng
+  seed?: seedrandom.prng,
 ): Promise<TrainingResult>;
 
 export function stopTraining(trainingModel: tf.LayersModel): Promise<void>;
@@ -784,8 +801,15 @@ Port training logic from `TeachableMobileNet.train()` as a pure function.
 ### Why a facade?
 
 The original API is imported like:
+
 ```typescript
-import { load, CustomMobileNet, createTeachable, TeachableMobileNet, Webcam } from '@teachablemachine/image';
+import {
+  load,
+  CustomMobileNet,
+  createTeachable,
+  TeachableMobileNet,
+  Webcam,
+} from "@teachablemachine/image";
 ```
 
 We need to support this exact import shape for users migrating from the original.
@@ -795,6 +819,7 @@ We need to support this exact import shape for users migrating from the original
 **File: `src/features/teachable-image/facade/custom-mobilenet.ts`**
 
 A class that wraps the engine functions:
+
 - Constructor stores model + metadata
 - `predict()` delegates to `engine/predictor.ts`
 - `predictTopK()` delegates to `engine/predictor.ts`
@@ -804,6 +829,7 @@ A class that wraps the engine functions:
 **File: `src/features/teachable-image/facade/teachable-mobilenet.ts`**
 
 A class that extends the facade `CustomMobileNet`:
+
 - Internally uses `SampleStore`, `DatasetBuilder`, `HeadBuilder`, `Trainer`
 - `addExample()` delegates to sample store
 - `train()` delegates to trainer
@@ -814,12 +840,18 @@ A class that extends the facade `CustomMobileNet`:
 **File: `src/features/teachable-image/facade/index.ts`**
 
 Exact export shape matching original:
+
 ```typescript
-export { CustomMobileNet, load, loadFromFiles, loadTruncatedMobileNet } from './custom-mobilenet';
-export { TeachableMobileNet, createTeachable } from './teachable-mobilenet';
-export { Webcam } from '../input/webcam';
-export type { Metadata, ClassifierInputSource } from '../types/metadata';
-export { IMAGE_SIZE } from '../definitions/preprocessing-definitions';
+export {
+  CustomMobileNet,
+  load,
+  loadFromFiles,
+  loadTruncatedMobileNet,
+} from "./custom-mobilenet";
+export { TeachableMobileNet, createTeachable } from "./teachable-mobilenet";
+export { Webcam } from "../input/webcam";
+export type { Metadata, ClassifierInputSource } from "../types/metadata";
+export { IMAGE_SIZE } from "../definitions/preprocessing-definitions";
 ```
 
 ### Tests (write first)
@@ -853,6 +885,7 @@ export { IMAGE_SIZE } from '../definitions/preprocessing-definitions';
 **File: `src/features/teachable-image/input/webcam.ts`**
 
 Port `Webcam` class from `utils/webcam.ts`:
+
 - **Drop** `autobind-decorator` dependency entirely
 - Replace `@autobind` decorators with arrow function class properties
 - Keep same public API: `setup()`, `play()`, `pause()`, `stop()`, `update()`
@@ -863,6 +896,7 @@ Port `Webcam` class from `utils/webcam.ts`:
 **File: `src/features/teachable-image/components/TrainingPanel.tsx`**
 
 Auto-generates form from `trainingParameterDefinitions`:
+
 - Maps each `ParameterDefinition` to a form field
 - Validates using definition `validation` rules
 - Follows BlockDL's `LayerNode` popover pattern
@@ -871,12 +905,14 @@ Auto-generates form from `trainingParameterDefinitions`:
 **File: `src/features/teachable-image/components/PredictionView.tsx`**
 
 Displays `Prediction[]` results:
+
 - Bar chart or sorted list of class names + probabilities
 - Highlights top prediction
 
 **File: `src/features/teachable-image/components/WebcamCapture.tsx`**
 
 React wrapper around `Webcam`:
+
 - Shows live preview
 - Provides capture button
 - Integrates with pipeline store
@@ -921,7 +957,11 @@ interface PipelineState {
   metadata: Metadata | null;
   isModelLoaded: boolean;
   isTraining: boolean;
-  trainingProgress: { epoch: number; totalEpochs: number; accuracy: number } | null;
+  trainingProgress: {
+    epoch: number;
+    totalEpochs: number;
+    accuracy: number;
+  } | null;
 
   // Sample state
   samples: SampleStore;
@@ -933,7 +973,10 @@ interface PipelineState {
   // Actions
   loadBackbone: () => Promise<void>;
   loadModel: (url: string, metadataUrl?: string) => Promise<void>;
-  addExample: (classIndex: number, image: ClassifierInputSource) => Promise<void>;
+  addExample: (
+    classIndex: number,
+    image: ClassifierInputSource,
+  ) => Promise<void>;
   train: () => Promise<void>;
   predict: (image: ClassifierInputSource) => Promise<Prediction[]>;
   stopTraining: () => Promise<void>;
@@ -942,6 +985,7 @@ interface PipelineState {
 ```
 
 Pattern matches BlockDL's `flow-store.ts`:
+
 - Debounced operations where appropriate
 - Clean separation of actions and state
 - No direct TFJS tensor storage in state (prevents React re-render issues)
@@ -985,28 +1029,28 @@ npm install zustand
 
 ### Dependencies intentionally NOT installed
 
-| Original Dependency | Reason for Removal |
-|--------------------|-------------------|
-| `autobind-decorator` | Replace with arrow functions |
-| `webpack` / `webpack-cli` | Using Vite |
-| `karma` / `mocha` / `chai` | Using Vitest |
-| `tslint` | Using ESLint |
-| `ts-loader` | Using Vite |
-| `puppeteer` | Using Vitest browser mode or jsdom |
+| Original Dependency        | Reason for Removal                 |
+| -------------------------- | ---------------------------------- |
+| `autobind-decorator`       | Replace with arrow functions       |
+| `webpack` / `webpack-cli`  | Using Vite                         |
+| `karma` / `mocha` / `chai` | Using Vitest                       |
+| `tslint`                   | Using ESLint                       |
+| `ts-loader`                | Using Vite                         |
+| `puppeteer`                | Using Vitest browser mode or jsdom |
 
 ---
 
 ## 15. Risks & Mitigations
 
-| # | Risk | Severity | Mitigation |
-|---|------|----------|------------|
-| 1 | **TFJS 4.x can't load Google-hosted v1/v2 models** | 🔴 High | Phase 0 spike tests this first. Fallback: pin to TFJS 3.x or host models ourselves. |
-| 2 | **Over-engineering for 2 model variants** | 🟡 Medium | Follow AHA principle: concrete definitions for v1/v2, extensible record shape, no plugin system until variant 3+. |
-| 3 | **Backward API compatibility constrains design** | 🟡 Medium | Facade pattern isolates compat concerns. Internal architecture stays clean. |
-| 4 | **Tensor memory leaks during refactoring** | 🟡 Medium | Write tests checking `tf.memory().numTensors` before/after operations. Strict `tf.tidy()` use. |
-| 5 | **`seedrandom` type compatibility** | 🟢 Low | Has DefinitelyTyped types (`@types/seedrandom`). Test import in TS strict mode. |
-| 6 | **Webcam API browser differences** | 🟢 Low | Original code handles this. Port as-is minus decorator. |
-| 7 | **Canvas API in test environment (Node/jsdom)** | 🟡 Medium | Use `@napi-rs/canvas` or mock Canvas for unit tests. Integration tests in browser. |
+| #   | Risk                                               | Severity  | Mitigation                                                                                                        |
+| --- | -------------------------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1   | **TFJS 4.x can't load Google-hosted v1/v2 models** | 🔴 High   | Phase 0 spike tests this first. Fallback: pin to TFJS 3.x or host models ourselves.                               |
+| 2   | **Over-engineering for 2 model variants**          | 🟡 Medium | Follow AHA principle: concrete definitions for v1/v2, extensible record shape, no plugin system until variant 3+. |
+| 3   | **Backward API compatibility constrains design**   | 🟡 Medium | Facade pattern isolates compat concerns. Internal architecture stays clean.                                       |
+| 4   | **Tensor memory leaks during refactoring**         | 🟡 Medium | Write tests checking `tf.memory().numTensors` before/after operations. Strict `tf.tidy()` use.                    |
+| 5   | **`seedrandom` type compatibility**                | 🟢 Low    | Has DefinitelyTyped types (`@types/seedrandom`). Test import in TS strict mode.                                   |
+| 6   | **Webcam API browser differences**                 | 🟢 Low    | Original code handles this. Port as-is minus decorator.                                                           |
+| 7   | **Canvas API in test environment (Node/jsdom)**    | 🟡 Medium | Use `@napi-rs/canvas` or mock Canvas for unit tests. Integration tests in browser.                                |
 
 ---
 
@@ -1020,19 +1064,23 @@ These bugs exist in the original `@teachablemachine/image` source. We fix them d
 
 ```typescript
 // ORIGINAL (BUGGY):
-for (const classes in this.examples){
-    if (classes.length === 0) {  // ← checks string index length ("0", "1"), not sample count
-        throw new Error('Add some examples before training');
-    }
+for (const classes in this.examples) {
+  if (classes.length === 0) {
+    // ← checks string index length ("0", "1"), not sample count
+    throw new Error("Add some examples before training");
+  }
 }
 ```
 
 **Fix in `data/dataset-builder.ts`**:
+
 ```typescript
 for (let i = 0; i < examples.length; i++) {
-    if (examples[i].length === 0) {
-        throw new Error(`Class ${i} has no examples. Add some examples before training.`);
-    }
+  if (examples[i].length === 0) {
+    throw new Error(
+      `Class ${i} has no examples. Add some examples before training.`,
+    );
+  }
 }
 ```
 
@@ -1121,33 +1169,33 @@ public dispose() {
 
 ### Test types per phase
 
-| Phase | Unit Tests | Integration Tests | Browser Tests |
-|-------|-----------|------------------|---------------|
-| 0: Spike | — | ✅ TFJS model loading | — |
-| 1: Definitions | ✅ Definition validity | — | — |
-| 2: Preprocessing | ✅ Pure function logic | — | ⚠️ Canvas operations |
-| 3: Engine Load | ✅ Predictor logic | ✅ Model loading (network) | — |
-| 4: Engine Train | ✅ Shuffle, dataset split | ✅ Training loop | — |
-| 5: Facade | ✅ API shape compliance | ✅ End-to-end flow | — |
-| 6: UI | ✅ Component rendering | — | ✅ Webcam (if manual) |
-| 7: State | ✅ Store actions/state | — | — |
+| Phase            | Unit Tests                | Integration Tests          | Browser Tests         |
+| ---------------- | ------------------------- | -------------------------- | --------------------- |
+| 0: Spike         | —                         | ✅ TFJS model loading      | —                     |
+| 1: Definitions   | ✅ Definition validity    | —                          | —                     |
+| 2: Preprocessing | ✅ Pure function logic    | —                          | ⚠️ Canvas operations  |
+| 3: Engine Load   | ✅ Predictor logic        | ✅ Model loading (network) | —                     |
+| 4: Engine Train  | ✅ Shuffle, dataset split | ✅ Training loop           | —                     |
+| 5: Facade        | ✅ API shape compliance   | ✅ End-to-end flow         | —                     |
+| 6: UI            | ✅ Component rendering    | —                          | ✅ Webcam (if manual) |
+| 7: State         | ✅ Store actions/state    | —                          | —                     |
 
 ### Test runner config
 
 ```typescript
 // vitest.config.ts
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    environment: 'jsdom',    // for Canvas/DOM APIs
+    environment: "jsdom", // for Canvas/DOM APIs
     globals: true,
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     coverage: {
-      provider: 'v8',
-      include: ['src/features/teachable-image/**'],
+      provider: "v8",
+      include: ["src/features/teachable-image/**"],
     },
-    testTimeout: 30000,      // TFJS operations can be slow
+    testTimeout: 30000, // TFJS operations can be slow
   },
 });
 ```
@@ -1156,7 +1204,7 @@ export default defineConfig({
 
 ```typescript
 // Use this pattern in every test that touches TFJS
-it('should not leak tensors', async () => {
+it("should not leak tensors", async () => {
   const before = tf.memory().numTensors;
   // ... operation under test ...
   const after = tf.memory().numTensors;
@@ -1168,33 +1216,746 @@ it('should not leak tensors', async () => {
 
 ## 19. Decision Log
 
-| # | Decision | Rationale | Date |
-|---|----------|-----------|------|
-| 1 | Use facade pattern for backward compat | Isolates legacy API from clean internals | 2026-03-01 |
-| 2 | Reuse BlockDL's `ParameterDefinition` shape | Enables shared UI components and validation logic | 2026-03-01 |
-| 3 | Keep `seedrandom` dependency | Small (2KB), deterministic shuffling matters for reproducible training | 2026-03-01 |
-| 4 | Drop `autobind-decorator` | Replaced by arrow function class properties, reduces deps | 2026-03-01 |
-| 5 | Remove `version.ts` auto-generation | Use `package.json` version directly | 2026-03-01 |
-| 6 | Pure functions over class methods where possible | Better testability, tree-shakeability, composition | 2026-03-01 |
-| 7 | Linear pipeline (not DAG) | TM Image is a fixed linear pipeline; DAG is overkill | 2026-03-01 |
-| 8 | Phase 0 spike before architecture | TFJS compat is the highest risk; verify before building | 2026-03-01 |
-| 9 | Feature-based folder structure | Matches project conventions and unidirectional flow | 2026-03-01 |
-| 10 | No abstract base / plugin system | Only 2 model variants; follow AHA — add abstraction when needed | 2026-03-01 |
+| #   | Decision                                         | Rationale                                                              | Date       |
+| --- | ------------------------------------------------ | ---------------------------------------------------------------------- | ---------- |
+| 1   | Use facade pattern for backward compat           | Isolates legacy API from clean internals                               | 2026-03-01 |
+| 2   | Reuse BlockDL's `ParameterDefinition` shape      | Enables shared UI components and validation logic                      | 2026-03-01 |
+| 3   | Keep `seedrandom` dependency                     | Small (2KB), deterministic shuffling matters for reproducible training | 2026-03-01 |
+| 4   | Drop `autobind-decorator`                        | Replaced by arrow function class properties, reduces deps              | 2026-03-01 |
+| 5   | Remove `version.ts` auto-generation              | Use `package.json` version directly                                    | 2026-03-01 |
+| 6   | Pure functions over class methods where possible | Better testability, tree-shakeability, composition                     | 2026-03-01 |
+| 7   | Linear pipeline (not DAG)                        | TM Image is a fixed linear pipeline; DAG is overkill                   | 2026-03-01 |
+| 8   | Phase 0 spike before architecture                | TFJS compat is the highest risk; verify before building                | 2026-03-01 |
+| 9   | Feature-based folder structure                   | Matches project conventions and unidirectional flow                    | 2026-03-01 |
+| 10  | No abstract base / plugin system                 | Only 2 model variants; follow AHA — add abstraction when needed        | 2026-03-01 |
 
 ---
 
 ## Summary Timeline
 
-| Phase | Name | Effort | Dependencies | Critical Path |
-|-------|------|--------|-------------|--------------|
-| 0 | TFJS Compatibility Spike | 1 day | None | ✅ Gate |
-| 1 | Types & Definitions | 1-2 days | Phase 0 | ✅ |
-| 2 | Preprocessing & IO | 1-2 days | Phase 1 | ✅ |
-| 3 | Engine — Load & Predict | 2-3 days | Phase 1, 2 | ✅ |
-| 4 | Engine — Train | 2-3 days | Phase 3 | ✅ |
-| 5 | Facade | 1 day | Phase 3, 4 | ✅ |
-| 6 | Webcam & UI | 1-2 days | Phase 5 | |
-| 7 | State Management | 1 day | Phase 6 | |
-| **Total** | | **10-15 days** | | |
+| Phase     | Name                                    | Effort         | Dependencies | Critical Path | Status  |
+| --------- | --------------------------------------- | -------------- | ------------ | ------------- | ------- |
+| 0         | TFJS Compatibility Spike                | 1 day          | None         | ✅ Gate       | ✅ Done |
+| 1         | Types & Definitions                     | 1-2 days       | Phase 0      | ✅            | ✅ Done |
+| 2         | Preprocessing & IO                      | 1-2 days       | Phase 1      | ✅            | ✅ Done |
+| 3         | Engine — Load & Predict                 | 2-3 days       | Phase 1, 2   | ✅            | ✅ Done |
+| 4         | Engine — Train                          | 2-3 days       | Phase 3      | ✅            | ✅ Done |
+| 5         | Facade                                  | 1 day          | Phase 3, 4   | ✅            | ✅ Done |
+| 6         | Webcam & UI                             | 1-2 days       | Phase 5      |               | ✅ Done |
+| 7         | Training Workflow UI                    | 1 day          | Phase 6      |               | ✅ Done |
+| 8         | Head Editor — Types & Layer Definitions | 1 day          | Phase 7      | ✅            |         |
+| 9         | Head Editor — Engine                    | 1-2 days       | Phase 8      | ✅            |         |
+| 10        | Head Editor — UI                        | 2-3 days       | Phase 9      |               |         |
+| 11        | Integration & Polish                    | 1 day          | Phase 10     |               |         |
+| **Total** |                                         | **15-22 days** |              |               |
 
 **Phase 0 is a gate**: if TFJS models don't load, we stop and reassess before investing in architecture.
+
+---
+
+## Phase 8: Head Editor — Types & Layer Definitions
+
+> **Effort**: 1 day
+> **Depends on**: Phase 7
+> **Goal**: Port a subset of BlockDL's layer definition system to enable visual editing of the classifier head architecture.
+
+### 8.1 Context
+
+Currently, the classifier head is hardcoded in `engine/train.ts` as a 2-layer Dense network:
+
+```typescript
+// Current hardcoded head (createClassifierHead)
+tf.sequential({
+  layers: [
+    tf.layers.dense({
+      inputShape: [inputSize],
+      units: 128,
+      activation: "relu",
+    }),
+    tf.layers.dense({ units: numClasses, activation: "softmax" }),
+  ],
+});
+```
+
+The goal is to let users **visually design** this head using BlockDL's layer palette and parameter editing UI. The user drags layers (Dense, Dropout, BatchNorm, Activation) into a sequence, configures parameters, and the engine builds the corresponding TFJS model.
+
+### 8.2 Scope — Layers to Port
+
+We port only the layer types relevant to classifier heads (not full CNN building):
+
+| Layer                  | From BlockDL | Why                                         |
+| ---------------------- | ------------ | ------------------------------------------- |
+| **Dense**              | ✅           | Core building block of classifier heads     |
+| **Dropout**            | ✅           | Regularization for overfitting prevention   |
+| **BatchNormalization** | ✅           | Training stability                          |
+| **Activation**         | ✅           | Standalone activation functions             |
+| **Flatten**            | ✅           | Shape transformation (backbone may need it) |
+
+**Not porting** (not relevant to classifier heads): Conv2D, Conv1D, Pooling layers, RNN layers, Merge layers, Input/Output, Reshape, Embedding, etc.
+
+### 8.3 Architecture Decision: Sequential, not DAG
+
+BlockDL supports arbitrary DAGs with merge layers. Classifier heads are **sequential** — a linear stack of layers between the backbone output and the final softmax. This simplifies the architecture significantly:
+
+- **No `graphlib` dependency** — no need for topological sort on a linear sequence
+- **No `@xyflow/react` dependency** (Phase 8) — can start with a simple list-based editor
+- **Shape computation is linear** — output of layer N is input to layer N+1
+- **Later (Phase 10)** — optionally add React Flow for visual DAG editing if needed
+
+### 8.4 Types
+
+**File: `src/features/head-editor/types.ts`**
+
+```typescript
+import type { ParameterDefinition } from "../teachable-image/types/definitions";
+
+/** Reuses the ParameterDefinition from BlockDL / teachable-image definitions */
+export type { ParameterDefinition } from "../teachable-image/types/definitions";
+
+/** Layer category for grouping and styling */
+export interface LayerCategory {
+  key: string;
+  label: string;
+  icon: string;
+  description: string;
+  colors: CategoryColors;
+}
+
+export interface CategoryColors {
+  bg: string; // Tailwind class, e.g. "bg-slate-50"
+  border: string; // e.g. "border-slate-200"
+  text: string; // e.g. "text-slate-700"
+  hover: string; // e.g. "hover:border-slate-300"
+}
+
+/** A layer definition — single source of truth for each layer type */
+export interface HeadLayerDefinition {
+  metadata: {
+    category: string; // key into categories
+    icon: string; // emoji
+    description: string;
+    tags: string[];
+  };
+  parameters: ParameterDefinition[];
+  validateInputs: (
+    inputShape: number[],
+    params: Record<string, unknown>,
+  ) => { isValid: boolean; errorMessage?: string };
+  computeShape: (
+    inputShape: number[],
+    params: Record<string, unknown>,
+  ) => number[] | null;
+}
+
+/** A configured layer instance in the head sequence */
+export interface HeadLayerInstance {
+  id: string; // unique ID (e.g. uuid)
+  type: string; // key into headLayerDefinitions
+  params: Record<string, string | number | boolean>; // current parameter values
+}
+
+/** The full head configuration — output of the visual editor */
+export interface HeadConfig {
+  layers: HeadLayerInstance[];
+}
+
+/** Shape computation result for display */
+export interface ShapeResult {
+  layerId: string;
+  outputShape: number[] | null;
+  error?: string;
+}
+```
+
+**Key differences from BlockDL's `LayerDefinition`:**
+
+| BlockDL                                   | Head Editor                            | Reason                                            |
+| ----------------------------------------- | -------------------------------------- | ------------------------------------------------- |
+| `computeShape(inputShapes: number[][])`   | `computeShape(inputShape: number[])`   | Sequential = single input, not multi-input DAG    |
+| `validateInputs(inputShapes: number[][])` | `validateInputs(inputShape: number[])` | Same reason                                       |
+| `generateCode`                            | Not included                           | We execute directly via TFJS, not generating code |
+| `supportsMultiplier`                      | Not included                           | Simplification — one layer = one instance         |
+
+### 8.5 Layer Definitions
+
+**File: `src/features/head-editor/definitions/head-layer-definitions.ts`**
+
+Port 5 layers from BlockDL's `layer-definitions.ts`, adapting the interface:
+
+```typescript
+export const headLayerDefinitions: Record<string, HeadLayerDefinition> = {
+  Dense: {
+    /* ... */
+  },
+  Dropout: {
+    /* ... */
+  },
+  BatchNormalization: {
+    /* ... */
+  },
+  Activation: {
+    /* ... */
+  },
+  Flatten: {
+    /* ... */
+  },
+};
+```
+
+**Dense** parameters (from BlockDL):
+
+- `units`: number, default 128, min 1, max 10000
+- `activation`: select from relu/sigmoid/tanh/linear/softmax/swish/elu/selu
+- `use_bias`: select true/false, default "true"
+
+**Dropout** parameters:
+
+- `rate`: number, default 0.5, min 0, max 1
+
+**BatchNormalization** parameters:
+
+- `axis`: number, default -1
+- `momentum`: number, default 0.99, min 0, max 1
+- `epsilon`: number, default 0.001, min 0
+
+**Activation** parameters:
+
+- `activation_function`: select from relu/sigmoid/tanh/linear/softmax/swish/elu/selu
+
+**Flatten**: no parameters
+
+### 8.6 Categories
+
+**File: `src/features/head-editor/definitions/categories.ts`**
+
+Subset of BlockDL's categories, with Tailwind color mappings:
+
+```typescript
+export const headLayerCategories: Record<string, LayerCategory> = {
+  core: {
+    key: "core",
+    label: "Core Layers",
+    icon: "🧱",
+    description: "Dense, fully connected layers",
+    colors: {
+      bg: "bg-slate-50",
+      border: "border-slate-200",
+      text: "text-slate-700",
+      hover: "hover:border-slate-300",
+    },
+  },
+  regularization: {
+    key: "regularization",
+    label: "Regularization",
+    icon: "🛡️",
+    description: "Dropout, batch normalization",
+    colors: {
+      bg: "bg-rose-50",
+      border: "border-rose-200",
+      text: "text-rose-700",
+      hover: "hover:border-rose-300",
+    },
+  },
+  transformation: {
+    key: "transformation",
+    label: "Transformation",
+    icon: "🔄",
+    description: "Shape and data transformation",
+    colors: {
+      bg: "bg-amber-50",
+      border: "border-amber-200",
+      text: "text-amber-700",
+      hover: "hover:border-amber-300",
+    },
+  },
+};
+```
+
+### 8.7 Parameter Utilities
+
+**File: `src/features/head-editor/definitions/parameters.ts`**
+
+Port from BlockDL's `layers/parameters.ts`:
+
+```typescript
+export function getDefaultParams(
+  layerType: string,
+): Record<string, string | number | boolean>;
+export function validateParameterValues(
+  layerType: string,
+  params: Record<string, unknown>,
+): { isValid: boolean; errors: string[] };
+export function shouldShowParameter(
+  layerType: string,
+  paramKey: string,
+  currentParams: Record<string, unknown>,
+): boolean;
+```
+
+### 8.8 Tests
+
+**File: `src/features/head-editor/definitions/__tests__/head-layer-definitions.test.ts`**
+
+- Test: all 5 layer types exist in the definitions record
+- Test: Dense computeShape returns `[units]` for 1D input
+- Test: Dense computeShape returns `[units]` for 2D input
+- Test: Dropout computeShape passes through input shape unchanged
+- Test: BatchNormalization computeShape passes through unchanged
+- Test: Activation computeShape passes through unchanged
+- Test: Flatten computeShape multiplies all dimensions
+- Test: Dense validateInputs rejects 3D+ input
+- Test: all layers have valid default parameters
+- Test: all select parameters have non-empty options
+
+**File: `src/features/head-editor/definitions/__tests__/parameters.test.ts`**
+
+- Test: getDefaultParams returns correct defaults for each layer
+- Test: validateParameterValues catches out-of-range values
+- Test: validateParameterValues passes valid values
+
+### 8.9 Deliverables
+
+- [ ] `src/features/head-editor/types.ts` — all types/interfaces
+- [ ] `src/features/head-editor/definitions/head-layer-definitions.ts` — 5 layer definitions
+- [ ] `src/features/head-editor/definitions/categories.ts` — category colors/styling
+- [ ] `src/features/head-editor/definitions/parameters.ts` — parameter utilities
+- [ ] `src/features/head-editor/index.ts` — barrel export
+- [ ] All definition and parameter tests passing
+
+---
+
+## Phase 9: Head Editor — Engine
+
+> **Effort**: 1-2 days
+> **Depends on**: Phase 8
+> **Goal**: Build the runtime engine that converts a `HeadConfig` (visual editor output) into a TFJS `tf.Sequential` model.
+
+### 9.1 Shape Computation
+
+**File: `src/features/head-editor/engine/shape-computation.ts`**
+
+Linear shape propagation (simplified from BlockDL's DAG-based `shape-computation.ts`):
+
+```typescript
+export interface ShapeComputationResult {
+  shapes: ShapeResult[];
+  isValid: boolean;
+}
+
+/**
+ * Propagates shapes through a sequential list of layers.
+ * Much simpler than BlockDL's DAG version — no topological sort needed.
+ */
+export function computeHeadShapes(
+  layers: HeadLayerInstance[],
+  backboneOutputShape: number[],
+): ShapeComputationResult;
+```
+
+Algorithm:
+
+1. Start with `backboneOutputShape` (e.g., `[12544]` for v1, `[1280]` for v2)
+2. For each layer in order:
+   a. Get layer definition from `headLayerDefinitions`
+   b. Call `validateInputs(currentShape, params)` — if invalid, record error
+   c. Call `computeShape(currentShape, params)` — update `currentShape`
+   d. Store `{ layerId, outputShape, error? }` in result
+
+### 9.2 Layer-to-TFJS Converter
+
+**File: `src/features/head-editor/engine/layer-builder.ts`**
+
+Converts `HeadLayerInstance` → `tf.layers.Layer`:
+
+```typescript
+/**
+ * Converts a single HeadLayerInstance to a TFJS layer.
+ * This replaces BlockDL's generateCode — we execute directly instead.
+ */
+export function buildTfjsLayer(
+  instance: HeadLayerInstance,
+  isFirstLayer: boolean,
+  inputShape?: number[],
+): tf.layers.Layer;
+
+/**
+ * Converts an entire HeadConfig into a tf.Sequential model.
+ * This replaces the hardcoded createClassifierHead() in engine/train.ts.
+ */
+export function buildHeadFromConfig(
+  config: HeadConfig,
+  inputSize: number,
+  numClasses: number,
+  seed?: prng,
+): tf.Sequential;
+```
+
+The `buildTfjsLayer` function maps:
+
+| HeadLayerInstance type | TFJS call                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `Dense`                | `tf.layers.dense({ units, activation, useBias, inputShape?, kernelInitializer })` |
+| `Dropout`              | `tf.layers.dropout({ rate })`                                                     |
+| `BatchNormalization`   | `tf.layers.batchNormalization({ axis, momentum, epsilon, center, scale })`        |
+| `Activation`           | `tf.layers.activation({ activation })`                                            |
+| `Flatten`              | `tf.layers.flatten({})`                                                           |
+
+The `buildHeadFromConfig` function:
+
+1. Creates a `tf.sequential()`
+2. Iterates `config.layers` calling `buildTfjsLayer()` for each
+3. Appends a final `tf.layers.dense({ units: numClasses, activation: 'softmax' })` as the output layer (always present, not user-editable)
+4. Returns the sequential model
+
+### 9.3 Default Head Config
+
+**File: `src/features/head-editor/engine/default-config.ts`**
+
+Provides the default head configuration that matches the current hardcoded head:
+
+```typescript
+/**
+ * Default head config: matches the original TM Image 2-layer Dense head.
+ * Users can start from this and modify it visually.
+ */
+export function createDefaultHeadConfig(denseUnits?: number): HeadConfig {
+  return {
+    layers: [
+      {
+        id: "default-dense-1",
+        type: "Dense",
+        params: {
+          units: denseUnits ?? 128,
+          activation: "relu",
+          use_bias: "true",
+        },
+      },
+    ],
+  };
+  // Note: the final softmax Dense layer is always added by buildHeadFromConfig
+}
+```
+
+### 9.4 Integration with engine/train.ts
+
+**File: `src/features/teachable-image/engine/train.ts`** (modify existing)
+
+Update `trainClassifier` to accept an optional `HeadConfig`:
+
+```typescript
+export const trainClassifier = async (
+  truncatedModel: tf.LayersModel,
+  examples: Float32Array[][],
+  numClasses: number,
+  params: TrainingParameters,
+  validationFraction: number,
+  callbacks?: CustomCallbackArgs,
+  seed?: prng,
+  headConfig?: HeadConfig, // ← NEW: optional visual editor config
+) => {
+  // ...existing dataset creation...
+
+  const trainingModel = headConfig
+    ? buildHeadFromConfig(headConfig, inputSize, numClasses, seed)
+    : createClassifierHead(inputSize, numClasses, params.denseUnits, seed);
+
+  // ...rest unchanged...
+};
+```
+
+This is backward-compatible: if `headConfig` is not provided, the original hardcoded head is used.
+
+### 9.5 Tests
+
+**File: `src/features/head-editor/engine/__tests__/shape-computation.test.ts`**
+
+- Test: single Dense layer computes correct output shape
+- Test: Dense → Dropout propagates shape through dropout unchanged
+- Test: Dense → BatchNorm → Dense chain computes correctly
+- Test: Flatten reduces multi-dimensional input
+- Test: invalid input shape produces error (e.g., 3D into Dense)
+- Test: empty layers list returns backbone shape directly
+
+**File: `src/features/head-editor/engine/__tests__/layer-builder.test.ts`**
+
+- Test: buildTfjsLayer creates Dense with correct units
+- Test: buildTfjsLayer creates Dropout with correct rate
+- Test: buildTfjsLayer creates BatchNormalization with params
+- Test: buildTfjsLayer creates Activation layer
+- Test: buildTfjsLayer creates Flatten layer
+- Test: buildHeadFromConfig creates sequential model with correct output shape
+- Test: buildHeadFromConfig always appends softmax output layer
+- Test: buildHeadFromConfig with default config matches createClassifierHead behavior
+- Test: model from buildHeadFromConfig can predict (output shape = numClasses)
+
+**File: `src/features/head-editor/engine/__tests__/default-config.test.ts`**
+
+- Test: default config has single Dense layer with relu activation
+- Test: buildHeadFromConfig(defaultConfig) produces same architecture as createClassifierHead
+
+### 9.6 Deliverables
+
+- [ ] `src/features/head-editor/engine/shape-computation.ts`
+- [ ] `src/features/head-editor/engine/layer-builder.ts`
+- [ ] `src/features/head-editor/engine/default-config.ts`
+- [ ] Modified `src/features/teachable-image/engine/train.ts` with optional `HeadConfig`
+- [ ] All engine tests passing
+
+---
+
+## Phase 10: Head Editor — UI
+
+> **Effort**: 2-3 days
+> **Depends on**: Phase 9
+> **Goal**: Build the visual editor UI that lets users design classifier head architectures.
+
+### 10.1 Dependencies to Install
+
+```bash
+npm install zustand lucide-react
+```
+
+**Not installing (Phase 10 simplification):**
+
+- `@xyflow/react` — the sequential head editor uses a list-based UI, not a graph canvas
+- `graphlib` — no DAG traversal needed for sequential models
+- `shadcn/ui` — use native HTML + Tailwind directly for now
+
+### 10.2 Head Editor Store
+
+**File: `src/features/head-editor/store/head-editor-store.ts`**
+
+Zustand store managing the head configuration and shape state:
+
+```typescript
+import { create } from "zustand";
+
+interface HeadEditorState {
+  // Configuration
+  config: HeadConfig;
+  backboneOutputShape: number[];
+
+  // Computed state
+  shapes: ShapeResult[];
+  isValid: boolean;
+
+  // Actions
+  addLayer: (type: string, index?: number) => void;
+  removeLayer: (layerId: string) => void;
+  moveLayer: (layerId: string, direction: "up" | "down") => void;
+  updateLayerParams: (layerId: string, params: Record<string, unknown>) => void;
+  setBackboneOutputShape: (shape: number[]) => void;
+  resetToDefault: () => void;
+
+  // Undo/redo (from BlockDL pattern)
+  undo: () => void;
+  redo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+```
+
+### 10.3 UI Components
+
+**File: `src/features/head-editor/components/HeadEditor.tsx`**
+
+Main editor component — a vertical list of layer cards:
+
+```
+┌──────────────────────────────────────────┐
+│  Backbone Output: [1280]                  │  ← Read-only, from backbone definition
+├──────────────────────────────────────────┤
+│  ┌────────────────────────────────────┐  │
+│  │ 🧱 Dense  units=128 activation=relu│  │  ← Draggable, editable layer card
+│  │    Output: [128]                    │  │
+│  │    [Edit] [Delete] [↑] [↓]         │  │
+│  └────────────────────────────────────┘  │
+│                                          │
+│  ┌────────────────────────────────────┐  │
+│  │ 🛡️ Dropout  rate=0.5              │  │
+│  │    Output: [128]                    │  │
+│  │    [Edit] [Delete] [↑] [↓]         │  │
+│  └────────────────────────────────────┘  │
+│                                          │
+│  [ + Add Layer ]                         │  ← Opens layer palette
+├──────────────────────────────────────────┤
+│  Softmax Output: [numClasses]             │  ← Always present, not editable
+└──────────────────────────────────────────┘
+```
+
+**File: `src/features/head-editor/components/LayerCard.tsx`**
+
+Individual layer card in the sequence:
+
+- Shows layer icon, type, and key parameters as chips (BlockDL pattern)
+- Shows computed output shape
+- Shows shape error in red if invalid
+- Click to expand inline parameter editor
+- Delete button (with guard: at least 1 layer required)
+- Move up/down buttons for reordering
+
+**File: `src/features/head-editor/components/LayerParamEditor.tsx`**
+
+Parameter editing form (adapted from BlockDL's `LayerNode.tsx` popover):
+
+- Auto-generates form fields from `ParameterDefinition[]`
+- Number inputs with min/max validation
+- Select dropdowns for activation functions, etc.
+- Conditional visibility via `showWhen`
+- Live shape recomputation on param change
+
+**File: `src/features/head-editor/components/LayerPalette.tsx`**
+
+Layer type selector (simplified from BlockDL's `BlockPalette.tsx`):
+
+- Shows available layer types grouped by category
+- Category-colored cards with icons and descriptions
+- Click to add layer at the selected position
+- Search/filter by type name
+
+### 10.4 Integration with App.tsx
+
+Add the head editor as a collapsible section in the training workflow:
+
+```tsx
+// In App.tsx — between training params and the Train button
+<details>
+  <summary>Model Architecture (Advanced)</summary>
+  <HeadEditor
+    backboneOutputShape={backboneOutputShape}
+    numClasses={labels.length}
+    onChange={(config) => setHeadConfig(config)}
+  />
+</details>
+```
+
+### 10.5 Tests
+
+**File: `src/features/head-editor/store/__tests__/head-editor-store.test.ts`**
+
+- Test: initial state has default config with 1 Dense layer
+- Test: addLayer appends layer to config
+- Test: removeLayer removes by ID
+- Test: moveLayer swaps positions correctly
+- Test: updateLayerParams updates specific layer
+- Test: shapes recompute on any config change
+- Test: undo reverses last action
+- Test: redo restores undone action
+- Test: resetToDefault restores initial config
+
+**Component tests (Vitest + jsdom):**
+
+- Test: HeadEditor renders all layers in config
+- Test: HeadEditor shows backbone output shape
+- Test: LayerCard displays layer type and parameters
+- Test: LayerCard shows shape error when present
+- Test: LayerPalette shows all available layer types
+- Test: LayerParamEditor renders correct input types per definition
+
+### 10.6 Deliverables
+
+- [ ] `src/features/head-editor/store/head-editor-store.ts`
+- [ ] `src/features/head-editor/components/HeadEditor.tsx`
+- [ ] `src/features/head-editor/components/LayerCard.tsx`
+- [ ] `src/features/head-editor/components/LayerParamEditor.tsx`
+- [ ] `src/features/head-editor/components/LayerPalette.tsx`
+- [ ] Modified `src/App.tsx` with head editor integration
+- [ ] All store and component tests passing
+- [ ] `zustand` and `lucide-react` installed
+
+---
+
+## Phase 11: Integration & Polish
+
+> **Effort**: 1 day
+> **Depends on**: Phase 10
+> **Goal**: End-to-end validation, performance, and UX polish.
+
+### 11.1 End-to-End Flow
+
+Validate the complete workflow:
+
+1. User loads backbone → backbone output shape displayed in editor
+2. User designs head architecture visually (add Dense, Dropout layers)
+3. User captures training examples via webcam
+4. User clicks Train → engine builds model from `HeadConfig` → trains → reports accuracy
+5. User runs live predictions with custom head architecture
+
+### 11.2 Performance
+
+- Code-split TFJS into a separate chunk (dynamic `import()`)
+- Lazy-load the head editor component (only loaded when user opens advanced section)
+- Verify bundle size with `vite build`
+
+### 11.3 Accessibility
+
+- Keyboard navigation for layer reordering (arrow keys)
+- ARIA labels on all editor controls
+- Focus management when adding/removing layers
+- Screen reader announcements for shape validation results
+
+### 11.4 Error Handling
+
+- Graceful fallback to default head if custom config is invalid
+- Clear error messages for shape mismatches
+- Prevent training with invalid head configuration
+- Handle edge cases: 0 layers, all layers removed, etc.
+
+### 11.5 Deliverables
+
+- [ ] End-to-end workflow tested manually
+- [ ] TFJS code-split into separate chunk
+- [ ] Head editor lazy-loaded
+- [ ] All tests passing (`npx vitest run`)
+- [ ] Build passing (`npm run build`)
+- [ ] No accessibility violations in editor
+
+---
+
+## Decision Log (continued)
+
+| #   | Decision                                                           | Rationale                                                                                       | Date       |
+| --- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ---------- |
+| 11  | Sequential editor, not DAG editor                                  | Classifier heads are linear; DAG adds complexity without benefit                                | 2026-03-01 |
+| 12  | Subset of 5 layers only                                            | Dense, Dropout, BatchNorm, Activation, Flatten are the only layers relevant to classifier heads | 2026-03-01 |
+| 13  | `computeShape(inputShape: number[])` not `inputShapes: number[][]` | Sequential = single input; simplifies the interface                                             | 2026-03-01 |
+| 14  | No `generateCode` in head definitions                              | We execute directly via TFJS; code gen is a BlockDL feature not needed here                     | 2026-03-01 |
+| 15  | Final softmax layer always auto-appended                           | Users shouldn't be able to break the classification output; it's not editable                   | 2026-03-01 |
+| 16  | `headConfig` parameter is optional in `trainClassifier`            | Backward-compatible: existing code works without visual editor                                  | 2026-03-01 |
+| 17  | No `@xyflow/react` or `graphlib` for initial version               | List-based editor is sufficient for sequential models; can add graph canvas later               | 2026-03-01 |
+| 18  | Zustand for editor state, not React state                          | Undo/redo, derived state, and cross-component access require a store                            | 2026-03-01 |
+
+---
+
+## Phase 8+ File Structure
+
+```
+src/
+├── features/
+│   ├── teachable-image/              # Existing (Phases 0-7)
+│   │   └── engine/train.ts           # Modified: accepts optional HeadConfig
+│   │
+│   └── head-editor/                  # New feature module (Phases 8-11)
+│       ├── index.ts                  # Feature barrel export
+│       │
+│       ├── types.ts                  # HeadLayerDefinition, HeadLayerInstance, HeadConfig, ShapeResult
+│       │
+│       ├── definitions/              # ← Layer definitions (ported from BlockDL)
+│       │   ├── head-layer-definitions.ts  # Dense, Dropout, BatchNorm, Activation, Flatten
+│       │   ├── categories.ts              # Category colors/styling (subset of BlockDL)
+│       │   └── parameters.ts              # getDefaultParams, validateParameterValues
+│       │
+│       ├── engine/                   # Runtime engine
+│       │   ├── shape-computation.ts  # Linear shape propagation
+│       │   ├── layer-builder.ts      # HeadConfig → tf.Sequential
+│       │   └── default-config.ts     # Default head matching original TM Image
+│       │
+│       ├── store/                    # State management
+│       │   └── head-editor-store.ts  # Zustand store with undo/redo
+│       │
+│       └── components/               # React UI
+│           ├── HeadEditor.tsx        # Main editor: layer list + palette
+│           ├── LayerCard.tsx         # Individual layer in sequence
+│           ├── LayerParamEditor.tsx  # Parameter editing form
+│           └── LayerPalette.tsx      # Layer type selector
+```
