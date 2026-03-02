@@ -1,7 +1,7 @@
 import * as tf from "@tensorflow/tfjs";
 import type { CustomCallbackArgs } from "@tensorflow/tfjs";
 import type { TrainingParameters } from "../types";
-import type seedrandom from "seedrandom";
+import type { prng } from "seedrandom";
 
 export interface Sample {
   data: Float32Array;
@@ -19,7 +19,7 @@ const flatOneHot = (label: number, numClasses: number) => {
   return labelOneHot;
 };
 
-const fisherYates = <T>(array: T[], seed?: seedrandom.prng) => {
+const fisherYates = <T>(array: T[], seed?: prng) => {
   const length = array.length;
   const shuffled = array.slice();
 
@@ -38,7 +38,7 @@ export const createTrainingDatasets = (
   examples: Float32Array[][],
   numClasses: number,
   validationFraction: number,
-  seed?: seedrandom.prng,
+  seed?: prng,
 ): DatasetSplit => {
   examples.forEach((classExamples, index) => {
     if (!classExamples || classExamples.length === 0) {
@@ -95,7 +95,7 @@ const createClassifierHead = (
   inputSize: number,
   numClasses: number,
   denseUnits: number,
-  seed?: seedrandom.prng,
+  seed?: prng,
 ) => {
   const initializer = seed
     ? tf.initializers.varianceScaling({ seed: 3.14 })
@@ -127,7 +127,7 @@ export const trainClassifier = async (
   params: TrainingParameters,
   validationFraction: number,
   callbacks: CustomCallbackArgs = {},
-  seed?: seedrandom.prng,
+  seed?: prng,
 ) => {
   if (!(params.batchSize > 0)) {
     throw new Error("Batch size must be a positive number");
