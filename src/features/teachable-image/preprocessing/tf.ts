@@ -51,6 +51,11 @@ export const capture = (
   tf.tidy(() => {
     const pixels = tf.browser.fromPixels(rasterElement);
     const cropped = cropTensor(pixels, grayscale);
-    const batched = cropped.expandDims(0) as tf.Tensor4D;
+    const resized = tf.image.resizeBilinear(
+      cropped,
+      [preprocessing.imageSize, preprocessing.imageSize],
+      true,
+    );
+    const batched = resized.expandDims(0) as tf.Tensor4D;
     return normalizeImage(batched, preprocessing.normalization);
   });

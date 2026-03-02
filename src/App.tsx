@@ -30,6 +30,9 @@ function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const webcamRef = useRef<Webcam | null>(null);
   const animationRef = useRef<number | null>(null);
+  const predictionRef = useRef<number | null>(null);
+  const predictionInFlightRef = useRef(false);
+  const predictionActiveRef = useRef(false);
   const teachableRef = useRef<{
     addExample: (
       classIndex: number,
@@ -61,9 +64,15 @@ function App() {
 
   const [labels, setLabels] = useState<string[]>(["Class A", "Class B"]);
   const [examples, setExamples] = useState<number[]>([0, 0]);
+  const [exampleStatuses, setExampleStatuses] = useState<("idle" | "adding")[]>(
+    ["idle", "idle"],
+  );
+  const [exampleMessage, setExampleMessage] = useState<string | null>(null);
   const [predictions, setPredictions] = useState<
     { className: string; probability: number }[]
   >([]);
+  const [predictionStatus, setPredictionStatus] = useState<string | null>(null);
+  const [isPredicting, setIsPredicting] = useState(false);
   const [trainingParams, setTrainingParams] = useState<TrainingParameters>(
     defaultTrainingParams(),
   );
@@ -74,11 +83,29 @@ function App() {
     [examples],
   );
 
+  const stopPredictions = (message?: string) => {
+    const wasActive = predictionActiveRef.current || predictionRef.current;
+    predictionActiveRef.current = false;
+    setIsPredicting(false);
+    if (predictionRef.current) {
+      cancelAnimationFrame(predictionRef.current);
+      predictionRef.current = null;
+    }
+    if (message) {
+      setPredictionStatus(message);
+      return;
+    }
+    if (wasActive) {
+      setPredictionStatus("Predictions paused");
+    }
+  };
+
   const stopWebcam = () => {
     if (animationRef.current) {
       cancelAnimationFrame(animationRef.current);
       animationRef.current = null;
     }
+    stopPredictions();
     webcamRef.current?.stop();
     webcamRef.current = null;
     setWebcamStatus("idle");
@@ -137,6 +164,7 @@ function App() {
   };
 
   const unloadTrainer = () => {
+    stopPredictions();
     teachableRef.current?.dispose();
     teachableRef.current = null;
     setTrainerStatus("idle");
@@ -155,6 +183,7 @@ function App() {
     const next = [...labels, `Class ${labels.length + 1}`];
     setLabels(next);
     setExamples((prev) => [...prev, 0]);
+    setExampleStatuses((prev) => [...prev, "idle"]);
     teachableRef.current?.setLabels(next);
   };
 
@@ -162,23 +191,42 @@ function App() {
     teachableRef.current?.prepareDataset();
     setExamples(labels.map(() => 0));
     setTrainingMessage("Dataset cleared");
+    setExampleMessage("Dataset cleared");
   };
 
   const addExample = async (classIndex: number) => {
     if (!webcamRef.current?.canvas) {
-      setTrainingMessage("Start the webcam before adding examples");
+      setExampleMessage("Start the webcam before adding examples");
       return;
     }
     if (!teachableRef.current) {
-      setTrainingMessage("Load the trainer before adding examples");
+      setExampleMessage("Load the trainer before adding examples");
       return;
     }
 
-    await teachableRef.current.addExample(classIndex, webcamRef.current.canvas);
-    setExamples((prev) =>
-      prev.map((value, index) => (index === classIndex ? value + 1 : value)),
+    setExampleMessage(`Capturing example for ${labels[classIndex]}...`);
+    setExampleStatuses((prev) =>
+      prev.map((status, index) => (index === classIndex ? "adding" : status)),
     );
-    setTrainingMessage(`Added example to ${labels[classIndex]}`);
+
+    try {
+      await teachableRef.current.addExample(
+        classIndex,
+        webcamRef.current.canvas,
+      );
+      setExamples((prev) =>
+        prev.map((value, index) => (index === classIndex ? value + 1 : value)),
+      );
+      setExampleMessage(`Added example to ${labels[classIndex]}`);
+    } catch (error) {
+      setExampleMessage(
+        error instanceof Error ? error.message : "Failed to add example",
+      );
+    } finally {
+      setExampleStatuses((prev) =>
+        prev.map((status, index) => (index === classIndex ? "idle" : status)),
+      );
+    }
   };
 
   const runTraining = async () => {
@@ -208,22 +256,60 @@ function App() {
     setTrainingMessage("Training stopped");
   };
 
-  const runPrediction = async () => {
+  const runPredictionLoop = () => {
+    if (predictionActiveRef.current) return;
     if (!teachableRef.current) {
-      setTrainingMessage("Train a model before running predictions");
+      setPredictionStatus("Train a model before running predictions");
       return;
     }
     if (!webcamRef.current?.canvas) {
-      setTrainingMessage("Start the webcam before predicting");
+      setPredictionStatus("Start the webcam before predicting");
       return;
     }
 
-    const results = await teachableRef.current.predictTopK(
-      webcamRef.current.canvas,
-      3,
-    );
-    setPredictions(results);
+    predictionActiveRef.current = true;
+    setIsPredicting(true);
+    setPredictionStatus("Running live predictions...");
+
+    const predictFrame = async () => {
+      if (!predictionActiveRef.current) return;
+      if (!teachableRef.current || !webcamRef.current?.canvas) {
+        stopPredictions("Prediction stopped (missing trainer or webcam)");
+        return;
+      }
+
+      if (predictionInFlightRef.current) {
+        predictionRef.current = requestAnimationFrame(predictFrame);
+        return;
+      }
+
+      predictionInFlightRef.current = true;
+      try {
+        const results = await teachableRef.current.predictTopK(
+          webcamRef.current.canvas,
+          3,
+        );
+        setPredictions(results);
+      } catch (error) {
+        stopPredictions(
+          error instanceof Error ? error.message : "Prediction failed",
+        );
+        return;
+      } finally {
+        predictionInFlightRef.current = false;
+      }
+
+      predictionRef.current = requestAnimationFrame(predictFrame);
+    };
+
+    predictionRef.current = requestAnimationFrame(predictFrame);
   };
+
+  useEffect(() => {
+    setExampleStatuses((prev) =>
+      labels.map((_, index) => prev[index] ?? "idle"),
+    );
+  }, [labels]);
 
   useEffect(() => {
     return () => {
@@ -302,12 +388,19 @@ function App() {
                   onChange={(event) => updateLabel(index, event.target.value)}
                   aria-label={`Label ${index + 1}`}
                 />
-                <button className="ghost" onClick={() => addExample(index)}>
-                  Add example ({examples[index]})
+                <button
+                  className="ghost"
+                  onClick={() => addExample(index)}
+                  disabled={exampleStatuses[index] === "adding"}
+                >
+                  {exampleStatuses[index] === "adding"
+                    ? "Adding..."
+                    : `Add example (${examples[index]})`}
                 </button>
               </div>
             ))}
           </div>
+          {exampleMessage && <p className="lead">{exampleMessage}</p>}
           <div className="label-actions">
             <button className="secondary" onClick={addLabel}>
               Add class
@@ -391,9 +484,19 @@ function App() {
           <p className="lead">
             Run a quick prediction against the current webcam frame.
           </p>
-          <button className="secondary" onClick={runPrediction}>
-            Run prediction
-          </button>
+          <div className="label-actions">
+            <button
+              className="secondary"
+              onClick={runPredictionLoop}
+              disabled={isPredicting}
+            >
+              {isPredicting ? "Running..." : "Run live predictions"}
+            </button>
+            <button className="ghost" onClick={() => stopPredictions()}>
+              Stop predictions
+            </button>
+          </div>
+          {predictionStatus && <p className="lead">{predictionStatus}</p>}
           <div className="prediction-list" aria-live="polite">
             {predictions.length === 0 ? (
               <span>No predictions yet.</span>
