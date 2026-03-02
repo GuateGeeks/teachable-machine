@@ -8,6 +8,8 @@ import {
   createTeachable,
   trainingDefinition,
 } from "./features/teachable-image";
+import type { HeadConfig } from "./features/head-editor";
+import { HeadEditor, useHeadEditorStore } from "./features/head-editor";
 import "./App.css";
 
 const BACKBONE_OPTIONS: ModelOptions = { version: 2, alpha: 0.35 };
@@ -43,13 +45,19 @@ function App() {
       maxPredictions?: number,
       flipped?: boolean,
     ) => Promise<{ className: string; probability: number }[]>;
-    train: (params: TrainingParameters) => Promise<unknown>;
+    train: (
+      params: TrainingParameters,
+      callbacks?: Record<string, unknown>,
+      headConfig?: HeadConfig,
+    ) => Promise<unknown>;
     stopTraining: () => Promise<void>;
     dispose: () => void;
     setLabel: (index: number, label: string) => void;
     setLabels: (labels: string[]) => void;
     getLabels: () => string[];
     prepareDataset: () => void;
+    backboneOutputShape: number[];
+    numClasses: number;
   } | null>(null);
 
   const [webcamStatus, setWebcamStatus] = useState<
@@ -77,6 +85,7 @@ function App() {
     defaultTrainingParams(),
   );
   const [trainingMessage, setTrainingMessage] = useState<string | null>(null);
+  const [showHeadEditor, setShowHeadEditor] = useState(false);
 
   const totalSamples = useMemo(
     () => examples.reduce((total, value) => total + value, 0),
@@ -155,6 +164,12 @@ function App() {
       teachableRef.current = teachable;
       setExamples(labels.map(() => 0));
       setTrainerStatus("ready");
+
+      // Sync backbone shape to head editor store
+      const { setBackboneOutputShape, setNumClasses } =
+        useHeadEditorStore.getState();
+      setBackboneOutputShape(teachable.backboneOutputShape);
+      setNumClasses(labels.length);
     } catch (error) {
       setTrainerStatus("error");
       setTrainerError(
@@ -185,6 +200,7 @@ function App() {
     setExamples((prev) => [...prev, 0]);
     setExampleStatuses((prev) => [...prev, "idle"]);
     teachableRef.current?.setLabels(next);
+    useHeadEditorStore.getState().setNumClasses(next.length);
   };
 
   const resetExamples = () => {
@@ -238,7 +254,9 @@ function App() {
     setTrainingMessage("Training in progress...");
 
     try {
-      await teachableRef.current.train(trainingParams);
+      // Get head config from the editor store
+      const headConfig = useHeadEditorStore.getState().getConfig();
+      await teachableRef.current.train(trainingParams, {}, headConfig);
       setTrainerStatus("ready");
       setTrainingMessage("Training complete");
     } catch (error) {
@@ -510,6 +528,17 @@ function App() {
             )}
           </div>
         </article>
+      </section>
+
+      <section className="head-editor-section">
+        <button
+          className="ghost head-editor-toggle"
+          onClick={() => setShowHeadEditor(!showHeadEditor)}
+          aria-expanded={showHeadEditor}
+        >
+          {showHeadEditor ? "Hide" : "Show"} Advanced: Classifier Head Editor
+        </button>
+        {showHeadEditor && <HeadEditor />}
       </section>
     </div>
   );

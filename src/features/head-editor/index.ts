@@ -41,3 +41,12 @@ export { buildTfjsLayer, buildHeadFromConfig } from "./engine/layer-builder";
 
 // Engine — default config
 export { createDefaultHeadConfig } from "./engine/default-config";
+
+// Store
+export { useHeadEditorStore } from "./store/head-editor-store";
+
+// UI components
+export { HeadEditor } from "./ui/HeadEditor";
+export { LayerCard } from "./ui/LayerCard";
+export { LayerPalette } from "./ui/LayerPalette";
+export { LayerParamEditor } from "./ui/LayerParamEditor";

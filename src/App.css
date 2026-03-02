@@ -251,3 +251,15 @@ button.ghost {
     align-items: stretch;
   }
 }
+
+/* Head editor section */
+.head-editor-section {
+  margin-top: 2.5rem;
+}
+
+.head-editor-toggle {
+  width: 100%;
+  text-align: center;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}

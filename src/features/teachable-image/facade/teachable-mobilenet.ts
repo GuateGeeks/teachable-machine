@@ -6,6 +6,7 @@ import type {
   ModelOptions,
   TrainingParameters,
 } from "../types";
+import type { HeadConfig } from "../../head-editor/types";
 import type { TensorContainer } from "@tensorflow/tfjs-core/dist/tensor_types";
 import seedrandom from "seedrandom";
 import type { prng } from "seedrandom";
@@ -44,6 +45,13 @@ export class TeachableMobileNet extends CustomMobileNet {
 
   public get numClasses(): number {
     return this._metadata.labels.length;
+  }
+
+  /** Get the backbone output shape (excluding batch dim) for head editor */
+  public get backboneOutputShape(): number[] {
+    if (!this.truncatedModel) return [];
+    const shape = this.truncatedModel.outputs[0].shape.slice(1);
+    return shape.filter((d): d is number => d != null);
   }
 
   public get asSequentialModel() {
@@ -124,6 +132,7 @@ export class TeachableMobileNet extends CustomMobileNet {
   public async train(
     params: TrainingParameters,
     callbacks: CustomCallbackArgs = {},
+    headConfig?: HeadConfig,
   ) {
     const originalOnTrainEnd = callbacks.onTrainEnd || (() => {});
     callbacks.onTrainEnd = (logs) => {
@@ -157,6 +166,7 @@ export class TeachableMobileNet extends CustomMobileNet {
       trainingDefinition.validationFraction,
       callbacks,
       this.seed,
+      headConfig,
     );
 
     this.trainingModel = result.trainingModel;

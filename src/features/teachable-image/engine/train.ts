@@ -1,6 +1,8 @@
 import * as tf from "@tensorflow/tfjs";
 import type { CustomCallbackArgs } from "@tensorflow/tfjs";
 import type { TrainingParameters } from "../types";
+import type { HeadConfig } from "../../head-editor/types";
+import { buildHeadFromConfig } from "../../head-editor/engine/layer-builder";
 import type { prng } from "seedrandom";
 
 export interface Sample {
@@ -128,6 +130,7 @@ export const trainClassifier = async (
   validationFraction: number,
   callbacks: CustomCallbackArgs = {},
   seed?: prng,
+  headConfig?: HeadConfig,
 ) => {
   if (!(params.batchSize > 0)) {
     throw new Error("Batch size must be a positive number");
@@ -146,12 +149,9 @@ export const trainClassifier = async (
   }
   const inputSize = tf.util.sizeFromShape(inputShape as number[]);
 
-  const trainingModel = createClassifierHead(
-    inputSize,
-    numClasses,
-    params.denseUnits,
-    seed,
-  );
+  const trainingModel = headConfig
+    ? buildHeadFromConfig(headConfig, inputSize, numClasses, seed)
+    : createClassifierHead(inputSize, numClasses, params.denseUnits, seed);
 
   const optimizer = tf.train.adam(params.learningRate);
   trainingModel.compile({
