@@ -12,27 +12,25 @@ export const getTopKClasses = async (
   topK = 3,
 ) => {
   const values = await logits.data();
-  return tf.tidy(() => {
-    const resolvedTopK = Math.min(topK, values.length);
-    const valuesAndIndices: Array<{ value: number; index: number }> = [];
+  const resolvedTopK = Math.min(topK, values.length);
+  const valuesAndIndices: Array<{ value: number; index: number }> = [];
 
-    for (let i = 0; i < values.length; i += 1) {
-      valuesAndIndices.push({ value: values[i], index: i });
-    }
+  for (let i = 0; i < values.length; i += 1) {
+    valuesAndIndices.push({ value: values[i], index: i });
+  }
 
-    valuesAndIndices.sort((a, b) => b.value - a.value);
+  valuesAndIndices.sort((a, b) => b.value - a.value);
 
-    const topClassesAndProbs: Prediction[] = [];
-    for (let i = 0; i < resolvedTopK; i += 1) {
-      const entry = valuesAndIndices[i];
-      topClassesAndProbs.push({
-        className: labels[entry.index],
-        probability: entry.value,
-      });
-    }
+  const topClassesAndProbs: Prediction[] = [];
+  for (let i = 0; i < resolvedTopK; i += 1) {
+    const entry = valuesAndIndices[i];
+    topClassesAndProbs.push({
+      className: labels[entry.index],
+      probability: entry.value,
+    });
+  }
 
-    return topClassesAndProbs;
-  });
+  return topClassesAndProbs;
 };
 
 export const predictAll = async (

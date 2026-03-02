@@ -141,7 +141,10 @@ export const trainClassifier = async (
   );
 
   const inputShape = truncatedModel.outputs[0].shape.slice(1);
-  const inputSize = tf.util.sizeFromShape(inputShape);
+  if (inputShape.some((dimension) => dimension == null)) {
+    throw new Error("Truncated model output shape is not fully defined");
+  }
+  const inputSize = tf.util.sizeFromShape(inputShape as number[]);
 
   const trainingModel = createClassifierHead(
     inputSize,

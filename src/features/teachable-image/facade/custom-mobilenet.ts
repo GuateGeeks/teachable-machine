@@ -7,11 +7,10 @@ import { fillMetadata, processMetadata } from "./metadata";
 export class CustomMobileNet {
   protected truncatedModel?: tf.LayersModel;
   protected _metadata: Metadata;
+  public model: tf.LayersModel;
 
-  constructor(
-    public model: tf.LayersModel,
-    metadata: Partial<Metadata>,
-  ) {
+  constructor(model: tf.LayersModel, metadata: Partial<Metadata>) {
+    this.model = model;
     this._metadata = fillMetadata(metadata);
   }
 
